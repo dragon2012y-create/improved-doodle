@@ -1,0 +1,402 @@
+--[[
+	DRAGON GUI (Rainbow Theme + Key System)
+	สำหรับเกมของคุณเองใน Roblox Studio
+	วิธีใช้: ใส่เป็น LocalScript ใน StarterPlayer > StarterPlayerScripts
+	คีย์: DRAGON56
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local CORRECT_KEY = "DRAGON56"
+local TITLE = "DRAGON"
+
+--==================== Helpers ====================--
+local function corner(parent, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 8)
+	c.Parent = parent
+	return c
+end
+
+local rainbowGradients = {}
+local rainbowStrokes = {}
+local rainbowTexts = {}
+
+local function rainbowGradient(parent)
+	local g = Instance.new("UIGradient")
+	g.Parent = parent
+	table.insert(rainbowGradients, g)
+	return g
+end
+
+local function rainbowStroke(parent, thickness)
+	local s = Instance.new("UIStroke")
+	s.Thickness = thickness or 2
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = parent
+	table.insert(rainbowStrokes, s)
+	return s
+end
+
+local function makeRainbowSequence(offset)
+	local keys = {}
+	for i = 0, 6 do
+		local t = i / 6
+		keys[#keys + 1] = ColorSequenceKeypoint.new(t, Color3.fromHSV((t + offset) % 1, 0.85, 1))
+	end
+	return ColorSequence.new(keys)
+end
+
+-- อัปเดตสีรุ้งทุกเฟรม
+RunService.RenderStepped:Connect(function()
+	local hue = (tick() * 0.25) % 1
+	local seq = makeRainbowSequence(hue)
+	for _, g in ipairs(rainbowGradients) do
+		g.Color = seq
+	end
+	local solid = Color3.fromHSV(hue, 0.85, 1)
+	for _, s in ipairs(rainbowStrokes) do
+		s.Color = solid
+	end
+	for _, t in ipairs(rainbowTexts) do
+		t.TextColor3 = solid
+	end
+end)
+
+local function hover(btn)
+	local base = btn.BackgroundColor3
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(55, 55, 65)}):Play()
+	end)
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = base}):Play()
+	end)
+end
+
+--==================== ScreenGui ====================--
+local gui = Instance.new("ScreenGui")
+gui.Name = "DRAGON_GUI"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
+
+--==================== Notification ====================--
+local function notify(text)
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(0, 280, 0, 50)
+	f.Position = UDim2.new(0.5, -140, 1, 60)
+	f.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+	f.Parent = gui
+	corner(f, 12)
+	rainbowStroke(f, 2)
+
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, 0, 1, 0)
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 18
+	l.Text = text
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.Parent = f
+
+	local inT = TweenService:Create(f, TweenInfo.new(0.4, Enum.EasingStyle.Quad), {Position = UDim2.new(0.5, -140, 1, -70)})
+	inT:Play()
+	inT.Completed:Wait()
+	task.wait(2)
+	local outT = TweenService:Create(f, TweenInfo.new(0.4, Enum.EasingStyle.Quad), {Position = UDim2.new(0.5, -140, 1, 60)})
+	outT:Play()
+	outT.Completed:Wait()
+	f:Destroy()
+end
+
+--==================== Main Menu ====================--
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.new(0, 380, 0, 300)
+main.Position = UDim2.new(0.5, -190, 0.5, -150)
+main.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+main.Active = true
+main.Draggable = true
+main.Visible = false
+main.Parent = gui
+corner(main, 12)
+rainbowStroke(main, 3)
+
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 34)
+titleBar.BackgroundColor3 = Color3.new(1, 1, 1)
+titleBar.Parent = main
+corner(titleBar, 12)
+rainbowGradient(titleBar)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -50, 1, 0)
+title.Position = UDim2.new(0, 12, 0, 0)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 20
+title.TextColor3 = Color3.fromRGB(15, 15, 20)
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Text = "🐉 " .. TITLE
+title.Parent = titleBar
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 24, 0, 24)
+minBtn.Position = UDim2.new(1, -30, 0, 5)
+minBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+minBtn.TextColor3 = Color3.new(1, 1, 1)
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 16
+minBtn.Text = "-"
+minBtn.Parent = titleBar
+corner(minBtn, 6)
+
+-- Tabs
+local tabsFrame = Instance.new("Frame")
+tabsFrame.Size = UDim2.new(0, 110, 1, -44)
+tabsFrame.Position = UDim2.new(0, 8, 0, 40)
+tabsFrame.BackgroundColor3 = Color3.fromRGB(26, 26, 32)
+tabsFrame.Parent = main
+corner(tabsFrame, 10)
+
+local tabList = Instance.new("UIListLayout")
+tabList.Padding = UDim.new(0, 6)
+tabList.Parent = tabsFrame
+local tabPad = Instance.new("UIPadding")
+tabPad.PaddingTop = UDim.new(0, 6)
+tabPad.PaddingLeft = UDim.new(0, 6)
+tabPad.PaddingRight = UDim.new(0, 6)
+tabPad.Parent = tabsFrame
+
+local pagesHolder = Instance.new("Frame")
+pagesHolder.Size = UDim2.new(1, -134, 1, -44)
+pagesHolder.Position = UDim2.new(0, 126, 0, 40)
+pagesHolder.BackgroundTransparency = 1
+pagesHolder.Parent = main
+
+local pages, tabButtons = {}, {}
+
+local function selectTab(name)
+	for n, p in pairs(pages) do
+		p.Visible = (n == name)
+	end
+	for n, b in pairs(tabButtons) do
+		b.BackgroundColor3 = (n == name) and Color3.fromRGB(50, 50, 60) or Color3.fromRGB(35, 35, 42)
+	end
+end
+
+local function createTab(name)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, 0, 0, 34)
+	b.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.Text = name
+	b.Parent = tabsFrame
+	corner(b, 8)
+
+	local page = Instance.new("ScrollingFrame")
+	page.Size = UDim2.new(1, 0, 1, 0)
+	page.BackgroundTransparency = 1
+	page.ScrollBarThickness = 3
+	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	page.CanvasSize = UDim2.new()
+	page.Visible = false
+	page.Parent = pagesHolder
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 8)
+	l.Parent = page
+
+	pages[name] = page
+	tabButtons[name] = b
+	b.MouseButton1Click:Connect(function() selectTab(name) end)
+	return page
+end
+
+local function createToggle(page, text, default, callback)
+	local state = default
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -6, 0, 36)
+	b.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.Text = "   " .. text
+	b.Parent = page
+	corner(b, 8)
+	hover(b)
+
+	local ind = Instance.new("Frame")
+	ind.Size = UDim2.new(0, 20, 0, 20)
+	ind.Position = UDim2.new(1, -28, 0.5, -10)
+	ind.BackgroundColor3 = state and Color3.fromRGB(0, 220, 120) or Color3.fromRGB(220, 50, 60)
+	ind.Parent = b
+	corner(ind, 10)
+
+	b.MouseButton1Click:Connect(function()
+		state = not state
+		TweenService:Create(ind, TweenInfo.new(0.2), {
+			BackgroundColor3 = state and Color3.fromRGB(0, 220, 120) or Color3.fromRGB(220, 50, 60)
+		}):Play()
+		if callback then callback(state) end
+	end)
+end
+
+local function createButton(page, text, callback)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -6, 0, 36)
+	b.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.Text = text
+	b.Parent = page
+	corner(b, 8)
+	hover(b)
+	b.MouseButton1Click:Connect(function()
+		if callback then callback() end
+	end)
+end
+
+--==================== ใส่ฟีเจอร์ของเกมคุณตรงนี้ ====================--
+local homePage = createTab("Home")
+local settingsPage = createTab("Settings")
+
+createButton(homePage, "กลับจุดเกิด", function()
+	local char = player.Character
+	local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
+	if char and char:FindFirstChild("HumanoidRootPart") and spawn then
+		char.HumanoidRootPart.CFrame = spawn.CFrame + Vector3.new(0, 4, 0)
+	end
+end)
+
+createToggle(settingsPage, "เพลงพื้นหลัง", true, function(on)
+	-- ตัวอย่าง: เปิด/ปิดเสียงที่ชื่อ "BGM" ใน SoundService
+	local bgm = game:GetService("SoundService"):FindFirstChild("BGM")
+	if bgm then bgm.Playing = on end
+end)
+
+createToggle(settingsPage, "แสดงเงา", true, function(on)
+	game:GetService("Lighting").GlobalShadows = on
+end)
+
+selectTab("Home")
+
+--==================== Minimize / Toggle ====================--
+local fullSize = main.Size
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	tabsFrame.Visible = not minimized
+	pagesHolder.Visible = not minimized
+	TweenService:Create(main, TweenInfo.new(0.25), {
+		Size = minimized and UDim2.new(0, 380, 0, 34) or fullSize
+	}):Play()
+	minBtn.Text = minimized and "+" or "-"
+end)
+
+local unlocked = false
+UserInputService.InputBegan:Connect(function(input, gp)
+	if gp then return end
+	if unlocked and input.KeyCode == Enum.KeyCode.RightShift then
+		main.Visible = not main.Visible
+	end
+end)
+
+--==================== Key System ====================--
+local keyFrame = Instance.new("Frame")
+keyFrame.Size = UDim2.new(0, 320, 0, 190)
+keyFrame.Position = UDim2.new(0.5, -160, 0.5, -95)
+keyFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+keyFrame.Active = true
+keyFrame.Draggable = true
+keyFrame.Parent = gui
+corner(keyFrame, 14)
+rainbowStroke(keyFrame, 3)
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1, 0, 0, 44)
+keyTitle.BackgroundTransparency = 1
+keyTitle.Font = Enum.Font.GothamBlack
+keyTitle.TextSize = 26
+keyTitle.Text = "🐉 " .. TITLE
+keyTitle.Parent = keyFrame
+table.insert(rainbowTexts, keyTitle)
+
+local sub = Instance.new("TextLabel")
+sub.Size = UDim2.new(1, 0, 0, 20)
+sub.Position = UDim2.new(0, 0, 0, 42)
+sub.BackgroundTransparency = 1
+sub.Font = Enum.Font.Gotham
+sub.TextSize = 13
+sub.TextColor3 = Color3.fromRGB(180, 180, 190)
+sub.Text = "กรุณาใส่คีย์เพื่อเข้าใช้งาน"
+sub.Parent = keyFrame
+
+local keyBox = Instance.new("TextBox")
+keyBox.Size = UDim2.new(1, -40, 0, 38)
+keyBox.Position = UDim2.new(0, 20, 0, 74)
+keyBox.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+keyBox.TextColor3 = Color3.new(1, 1, 1)
+keyBox.PlaceholderText = "ใส่คีย์ที่นี่..."
+keyBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 130)
+keyBox.Font = Enum.Font.GothamBold
+keyBox.TextSize = 15
+keyBox.Text = ""
+keyBox.ClearTextOnFocus = false
+keyBox.Parent = keyFrame
+corner(keyBox, 8)
+
+local submit = Instance.new("TextButton")
+submit.Size = UDim2.new(1, -40, 0, 38)
+submit.Position = UDim2.new(0, 20, 0, 124)
+submit.BackgroundColor3 = Color3.new(1, 1, 1)
+submit.TextColor3 = Color3.fromRGB(15, 15, 20)
+submit.Font = Enum.Font.GothamBlack
+submit.TextSize = 16
+submit.Text = "ยืนยันคีย์"
+submit.Parent = keyFrame
+corner(submit, 8)
+rainbowGradient(submit)
+
+local function shake()
+	local orig = keyFrame.Position
+	for i = 1, 6 do
+		keyFrame.Position = orig + UDim2.new(0, (i % 2 == 0) and 8 or -8, 0, 0)
+		task.wait(0.03)
+	end
+	keyFrame.Position = orig
+end
+
+local function tryKey()
+	if keyBox.Text == CORRECT_KEY then
+		unlocked = true
+		sub.Text = "✅ คีย์ถูกต้อง!"
+		sub.TextColor3 = Color3.fromRGB(0, 220, 120)
+		task.wait(0.4)
+		local t = TweenService:Create(keyFrame, TweenInfo.new(0.3), {Size = UDim2.new(0, 0, 0, 0), Position = UDim2.new(0.5, 0, 0.5, 0)})
+		t:Play()
+		t.Completed:Wait()
+		keyFrame:Destroy()
+		main.Visible = true
+		task.spawn(notify, "ยินดีต้อนรับสู่ " .. TITLE .. "!")
+	else
+		sub.Text = "❌ คีย์ไม่ถูกต้อง"
+		sub.TextColor3 = Color3.fromRGB(230, 60, 70)
+		keyBox.Text = ""
+		shake()
+	end
+end
+
+submit.MouseButton1Click:Connect(tryKey)
+keyBox.FocusLost:Connect(function(enter)
+	if enter then tryKey() end
+end)
